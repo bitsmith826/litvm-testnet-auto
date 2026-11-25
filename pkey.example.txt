@@ -1,0 +1,5 @@
+# Add your EVM private keys or 12/24-word mnemonic phrases below (one per line)
+# Lines starting with # are ignored.
+# Example:
+# 0x0000000000000000000000000000000000000000000000000000000000000001
+# abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about
