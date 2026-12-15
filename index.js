@@ -11,6 +11,7 @@ import {
   burnSilverVoid,
   checkInDrunkenCats,
   wrapZkLTC,
+  mintZNSPass,
 } from "./src/tasks.js";
 import {
   printBanner,
@@ -24,7 +25,15 @@ import {
 } from "./src/logger.js";
 
 const PKEY_FILE = path.resolve("./pkey.txt");
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = 8;
+
+async function safeRefreshBalance(address, fallback) {
+  try {
+    return await getBalanceZkLTC(address);
+  } catch {
+    return fallback;
+  }
+}
 
 async function main() {
   printBanner();
@@ -66,7 +75,13 @@ async function main() {
       continue;
     }
 
-    let balanceInfo = await getBalanceZkLTC(wallet.address);
+    let balanceInfo;
+    try {
+      balanceInfo = await getBalanceZkLTC(wallet.address);
+    } catch (err) {
+      logError(`Gagal mengambil saldo wallet ${i + 1}: ${err.message}`);
+      continue;
+    }
     printWalletHeader(i + 1, keys.length, wallet.address, balanceInfo.formatted, CONFIG.CURRENCY_SYMBOL);
 
     if (balanceInfo.wei === 0n) {
@@ -102,6 +117,8 @@ async function main() {
       catsSkipped: false,
       wrapSuccess: false,
       wrapSkipped: false,
+      znsSuccess: false,
+      znsSkipped: false,
       successfulTxs: 0,
     };
 
@@ -123,7 +140,7 @@ async function main() {
     await sleep(CONFIG.SETTINGS.DELAY_BETWEEN_TX_MS);
 
     // --- TASK 2: Daily GM OnChainGM Check-in ---
-    balanceInfo = await getBalanceZkLTC(wallet.address);
+    balanceInfo = await safeRefreshBalance(wallet.address, balanceInfo);
     logStep(2, TOTAL_STEPS, "Daily GM Check-in (GMCards)");
     try {
       const gmRes = await claimDailyGM(wallet, balanceInfo);
@@ -139,7 +156,7 @@ async function main() {
     await sleep(CONFIG.SETTINGS.DELAY_BETWEEN_TX_MS);
 
     // --- TASK 3: Deploy Smart Contract ---
-    balanceInfo = await getBalanceZkLTC(wallet.address);
+    balanceInfo = await safeRefreshBalance(wallet.address, balanceInfo);
     logStep(3, TOTAL_STEPS, "Deploy Smart Contract (ERC-20)");
     let deployedContractAddress = null;
     let contractAbi = null;
@@ -181,7 +198,7 @@ async function main() {
     await sleep(CONFIG.SETTINGS.DELAY_BETWEEN_TX_MS);
 
     // --- TASK 5: The Silver Void (Burn & Ritual Rank) ---
-    balanceInfo = await getBalanceZkLTC(wallet.address);
+    balanceInfo = await safeRefreshBalance(wallet.address, balanceInfo);
     logStep(5, TOTAL_STEPS, "The Silver Void: Burn & Ritual");
     try {
       const voidRes = await burnSilverVoid(wallet, balanceInfo);
@@ -199,7 +216,7 @@ async function main() {
     await sleep(CONFIG.SETTINGS.DELAY_BETWEEN_TX_MS);
 
     // --- TASK 6: DrunkenCats Check-In NFT ---
-    balanceInfo = await getBalanceZkLTC(wallet.address);
+    balanceInfo = await safeRefreshBalance(wallet.address, balanceInfo);
     logStep(6, TOTAL_STEPS, "DrunkenCats: Daily Check-In NFT");
     try {
       const catsRes = await checkInDrunkenCats(wallet, balanceInfo);
@@ -217,7 +234,7 @@ async function main() {
     await sleep(CONFIG.SETTINGS.DELAY_BETWEEN_TX_MS);
 
     // --- TASK 7: Wrap zkLTC (DeFi / DEX interaction) ---
-    balanceInfo = await getBalanceZkLTC(wallet.address);
+    balanceInfo = await safeRefreshBalance(wallet.address, balanceInfo);
     logStep(7, TOTAL_STEPS, "Wrap zkLTC -> WzkLTC (DeFi)");
     try {
       const wrapRes = await wrapZkLTC(wallet, balanceInfo);
@@ -231,6 +248,24 @@ async function main() {
       }
     } catch (err) {
       logError(`Gagal Wrap zkLTC: ${err.message}`);
+    }
+    await sleep(CONFIG.SETTINGS.DELAY_BETWEEN_TX_MS);
+
+    // --- TASK 8: ZNS Connect Identity Pass (Arkada Quest) ---
+    balanceInfo = await safeRefreshBalance(wallet.address, balanceInfo);
+    logStep(8, TOTAL_STEPS, "ZNS Connect: Identity Pass");
+    try {
+      const znsRes = await mintZNSPass(wallet, balanceInfo);
+      if (znsRes.status === "SUCCESS") {
+        logSuccess(znsRes.message, znsRes.txHash, CONFIG.EXPLORER_URL);
+        walletResult.znsSuccess = true;
+        walletResult.successfulTxs++;
+      } else {
+        logSkip(znsRes.message);
+        walletResult.znsSkipped = true;
+      }
+    } catch (err) {
+      logError(`Gagal Mint ZNS Pass: ${err.message}`);
     }
 
     summaryResults.push(walletResult);

@@ -5,10 +5,14 @@ let providerInstance = null;
 
 export function getProvider() {
   if (!providerInstance) {
-    providerInstance = new ethers.JsonRpcProvider(CONFIG.RPC_URL, {
-      chainId: CONFIG.CHAIN_ID,
-      name: CONFIG.NETWORK_NAME,
-    });
+    providerInstance = new ethers.JsonRpcProvider(
+      CONFIG.RPC_URL,
+      {
+        chainId: CONFIG.CHAIN_ID,
+        name: CONFIG.NETWORK_NAME,
+      },
+      { staticNetwork: true }
+    );
   }
   return providerInstance;
 }
@@ -34,13 +38,15 @@ export function parseAccount(keyOrPhrase) {
 }
 
 export async function getBalanceZkLTC(address) {
-  const provider = getProvider();
-  const balanceWei = await provider.getBalance(address);
-  return {
-    wei: balanceWei,
-    ether: parseFloat(ethers.formatEther(balanceWei)),
-    formatted: ethers.formatEther(balanceWei),
-  };
+  return await withRetry(async () => {
+    const provider = getProvider();
+    const balanceWei = await provider.getBalance(address);
+    return {
+      wei: balanceWei,
+      ether: parseFloat(ethers.formatEther(balanceWei)),
+      formatted: ethers.formatEther(balanceWei),
+    };
+  });
 }
 
 export async function withRetry(fn, maxRetries = CONFIG.SETTINGS.MAX_RETRIES, delayMs = CONFIG.SETTINGS.RETRY_DELAY_MS) {

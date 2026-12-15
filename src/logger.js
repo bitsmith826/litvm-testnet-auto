@@ -64,7 +64,7 @@ export function logSummary(results) {
 
   console.log(
     chalk.cyan.bold(
-      ` ${"No".padEnd(4)}${"Address".padEnd(30)}${"Saldo".padEnd(12)}${"Badge".padEnd(9)}${"Deploy".padEnd(9)}${"Void".padEnd(9)}${"Cats".padEnd(9)}${"WzkLTC"}`
+      ` ${"No".padEnd(4)}${"Address".padEnd(24)}${"Saldo".padEnd(10)}${"Badge".padEnd(8)}${"Deploy".padEnd(8)}${"Void".padEnd(8)}${"Cats".padEnd(8)}${"Wrap".padEnd(8)}${"ZNS"}`
     )
   );
   console.log(hr("─", chalk.gray));
@@ -73,17 +73,18 @@ export function logSummary(results) {
 
   results.forEach((r, idx) => {
     const no = (idx + 1).toString().padEnd(4);
-    const addr = (r.address.substring(0, 6) + "..." + r.address.substring(r.address.length - 4)).padEnd(30);
-    const balance = `${parseFloat(r.balance).toFixed(4)}`.padEnd(12);
-    const badgeStatus = (r.badgeSuccess ? chalk.green("✔") : r.badgeSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(15);
-    const deployStatus = (r.deploySuccess ? chalk.green("✔") : r.deploySkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(15);
-    const voidStatus = (r.voidSuccess ? chalk.green("✔") : r.voidSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(15);
-    const catsStatus = (r.catsSuccess ? chalk.green("✔") : r.catsSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(15);
-    const wrapStatus = r.wrapSuccess ? chalk.green("✔") : r.wrapSkipped ? chalk.yellow("↷") : chalk.red("✖");
+    const addr = (r.address.substring(0, 6) + "..." + r.address.substring(r.address.length - 4)).padEnd(24);
+    const balance = `${parseFloat(r.balance).toFixed(4)}`.padEnd(10);
+    const badgeStatus = (r.badgeSuccess ? chalk.green("✔") : r.badgeSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(14);
+    const deployStatus = (r.deploySuccess ? chalk.green("✔") : r.deploySkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(14);
+    const voidStatus = (r.voidSuccess ? chalk.green("✔") : r.voidSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(14);
+    const catsStatus = (r.catsSuccess ? chalk.green("✔") : r.catsSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(14);
+    const wrapStatus = (r.wrapSuccess ? chalk.green("✔") : r.wrapSkipped ? chalk.yellow("↷") : chalk.red("✖")).padEnd(14);
+    const znsStatus = r.znsSuccess ? chalk.green("✔") : r.znsSkipped ? chalk.yellow("↷") : chalk.red("✖");
 
     totalSuccessfulTx += r.successfulTxs;
 
-    console.log(` ${no}${addr}${balance}${badgeStatus}${deployStatus}${voidStatus}${catsStatus}${wrapStatus}`);
+    console.log(` ${no}${addr}${balance}${badgeStatus}${deployStatus}${voidStatus}${catsStatus}${wrapStatus}${znsStatus}`);
   });
 
   console.log(hr("═", chalk.green.bold));

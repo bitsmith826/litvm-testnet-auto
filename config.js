@@ -25,6 +25,10 @@ export const CONFIG = {
     // 5. WzkLTC (Wrapped zkLTC - DeFi DEX Native Asset)
     WZKLTC_CONTRACT: "0x9bFada6C2BDbA88129da349BF7568C76a750C495",
     WRAP_AMOUNT_WEI: "100000000000000", // 0.0001 zkLTC
+
+    // 6. ZNS Connect Identity Pass (Arkada Quest)
+    ZNS_PASS: "0x5f2a4e81536A29814ef96602Bb5D3875C931AdF0",
+    ZNS_PASS_PRICE_WEI: "2000000000000000", // 0.002 zkLTC
   },
 
   // Execution Settings

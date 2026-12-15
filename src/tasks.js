@@ -340,3 +340,65 @@ export async function wrapZkLTC(wallet, balanceInfo) {
     };
   });
 }
+
+/**
+ * Task 8: ZNS Connect Identity Pass (Arkada Quest)
+ * Contract: 0x5f2a4e81536A29814ef96602Bb5D3875C931AdF0
+ * Function: mint() (0x1249c58b)
+ * Value: 0.002 zkLTC
+ */
+export async function mintZNSPass(wallet, balanceInfo) {
+  const provider = getProvider();
+  const contractAddress = CONFIG.CONTRACTS.ZNS_PASS;
+  const priceWei = BigInt(CONFIG.CONTRACTS.ZNS_PASS_PRICE_WEI);
+
+  try {
+    const passAbi = ["function balanceOf(address) view returns (uint256)"];
+    const passContract = new ethers.Contract(contractAddress, passAbi, provider);
+    const existingBalance = await passContract.balanceOf(wallet.address);
+    if (existingBalance > 0n) {
+      return {
+        status: "SKIPPED",
+        message: `Sudah memiliki ZNS Pass (${existingBalance.toString()} NFT)`,
+        txHash: null,
+      };
+    }
+  } catch (err) {}
+
+  if (balanceInfo.wei < priceWei + 50000000000000n) {
+    return {
+      status: "SKIPPED",
+      message: `Saldo tidak mencukupi untuk ZNS Pass (${balanceInfo.formatted} zkLTC < 0.00205 zkLTC)`,
+      txHash: null,
+    };
+  }
+
+  return await withRetry(async () => {
+    const data = "0x1249c58b"; // mint()
+    const feeData = await provider.getFeeData();
+    const nonce = await provider.getTransactionCount(wallet.address, "pending");
+
+    const gasLimit = await provider.estimateGas({
+      from: wallet.address,
+      to: contractAddress,
+      data,
+      value: priceWei,
+    }).catch(() => 150000n);
+
+    const tx = await wallet.sendTransaction({
+      to: contractAddress,
+      data,
+      value: priceWei,
+      gasLimit: (gasLimit * 120n) / 100n,
+      gasPrice: feeData.gasPrice,
+      nonce,
+    });
+
+    const receipt = await tx.wait(1);
+    return {
+      status: "SUCCESS",
+      message: "Mint ZNS Connect Identity Pass Berhasil",
+      txHash: receipt.hash,
+    };
+  });
+}
